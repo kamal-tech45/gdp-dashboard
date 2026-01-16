@@ -46,7 +46,7 @@ def get_gdp_data():
     #
     # So let's pivot all those year-columns into two: Year and GDP
     gdp_df = raw_gdp_df.melt(
-        ['Country Code'],
+        ['Country Name', 'Country Code'],
         [str(x) for x in range(MIN_YEAR, MAX_YEAR + 1)],
         'Year',
         'GDP',
@@ -84,15 +84,28 @@ from_year, to_year = st.slider(
     max_value=max_value,
     value=[min_value, max_value])
 
-countries = gdp_df['Country Code'].unique()
+# Create a mapping between country names and codes.
+# We should drop rows with missing values to prevent errors.
+country_mapping = gdp_df[['Country Name', 'Country Code']].dropna().drop_duplicates()
+country_name_to_code = dict(zip(country_mapping['Country Name'], country_mapping['Country Code']))
+country_code_to_name = dict(zip(country_mapping['Country Code'], country_mapping['Country Name']))
+
+countries = country_mapping['Country Name']
 
 if not len(countries):
-    st.warning("Select at least one country")
+    st.warning("No countries to display.")
 
-selected_countries = st.multiselect(
+# The default values are country codes. We need to map them to country names.
+default_codes = ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN']
+default_names = [country_code_to_name.get(code) for code in default_codes if country_code_to_name.get(code)]
+
+selected_country_names = st.multiselect(
     'Which countries would you like to view?',
     countries,
-    ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'])
+    default_names,
+)
+
+selected_countries = [country_name_to_code[name] for name in selected_country_names]
 
 ''
 ''
@@ -143,8 +156,9 @@ for i, country in enumerate(selected_countries):
             growth = f'{last_gdp / first_gdp:,.2f}x'
             delta_color = 'normal'
 
+        country_name = country_code_to_name.get(country, country)
         st.metric(
-            label=f'{country} GDP',
+            label=f'{country_name} GDP',
             value=f'{last_gdp:,.0f}B',
             delta=growth,
             delta_color=delta_color
