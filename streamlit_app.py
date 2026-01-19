@@ -98,6 +98,12 @@ selected_countries = st.multiselect(
 ''
 ''
 
+# Stop the app from running if the user has removed all countries.
+if not selected_countries:
+    st.info("Select at least one country to see the charts.")
+    st.stop()
+
+
 # Filter the data
 filtered_gdp_df = gdp_df[
     (gdp_df['Country Code'].isin(selected_countries))
