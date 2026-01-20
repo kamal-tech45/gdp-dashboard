@@ -89,10 +89,37 @@ countries = gdp_df['Country Code'].unique()
 if not len(countries):
     st.warning("Select at least one country")
 
-selected_countries = st.multiselect(
-    'Which countries would you like to view?',
-    countries,
-    ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'])
+# Initialize session state for the multiselect. The selected countries are stored in
+# st.session_state.selected_countries.
+if 'selected_countries' not in st.session_state:
+    st.session_state.selected_countries = ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN']
+
+# Define callback functions to update the session state.
+def select_all():
+    """Set the session state to include all countries."""
+    st.session_state.selected_countries = list(countries)
+
+def clear_all():
+    """Clear all selected countries from the session state."""
+    st.session_state.selected_countries = []
+
+# Add a container to group the multiselect and buttons.
+with st.container():
+    st.write('Which countries would you like to view?')
+
+    # Create two columns for the buttons and attach the callbacks.
+    col1, col2, _ = st.columns([1, 1, 5])
+    with col1:
+        st.button('Select all', on_click=select_all, use_container_width=True)
+    with col2:
+        st.button('Clear all', on_click=clear_all, use_container_width=True)
+
+    # The multiselect widget's state is now tied to the session state.
+    selected_countries = st.multiselect(
+        'Which countries would you like to view?',
+        countries,
+        key='selected_countries', # This is the key to the session state variable.
+        label_visibility='collapsed')
 
 ''
 ''
