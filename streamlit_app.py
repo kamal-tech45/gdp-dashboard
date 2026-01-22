@@ -89,10 +89,27 @@ countries = gdp_df['Country Code'].unique()
 if not len(countries):
     st.warning("Select at least one country")
 
-selected_countries = st.multiselect(
-    'Which countries would you like to view?',
-    countries,
-    ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'])
+# Initialize the session state for the multiselect if it doesn't exist.
+if 'countries_multiselect' not in st.session_state:
+    st.session_state.countries_multiselect = ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN']
+
+c1, c2 = st.columns([.8, .2])
+
+with c1:
+    selected_countries = st.multiselect(
+        'Which countries would you like to view?',
+        countries,
+        key='countries_multiselect'
+    )
+
+def clear_multiselect():
+    st.session_state.countries_multiselect = []
+
+with c2:
+    # Add a little vertical space to align the button
+    ''
+    ''
+    st.button('Clear all', on_click=clear_multiselect)
 
 ''
 ''
