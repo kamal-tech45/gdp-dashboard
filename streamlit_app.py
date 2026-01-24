@@ -86,13 +86,32 @@ from_year, to_year = st.slider(
 
 countries = gdp_df['Country Code'].unique()
 
-if not len(countries):
-    st.warning("Select at least one country")
+if 'selected_countries' not in st.session_state:
+    st.session_state.selected_countries = ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN']
 
-selected_countries = st.multiselect(
-    'Which countries would you like to view?',
-    countries,
-    ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'])
+# Create a layout with two columns for the multiselect and the clear button.
+col1, col2 = st.columns([0.8, 0.2])
+
+with col1:
+    selected_countries = st.multiselect(
+        'Which countries would you like to view?',
+        countries,
+        st.session_state.selected_countries,
+    )
+    st.session_state.selected_countries = selected_countries
+
+
+def clear_all():
+    st.session_state.selected_countries = []
+
+with col2:
+    st.write("")  # Add some space to align the button vertically.
+    st.write("")
+    st.button('Clear all', on_click=clear_all, use_container_width=True)
+
+
+if not selected_countries:
+    st.warning("Select at least one country to see the charts.")
 
 ''
 ''
