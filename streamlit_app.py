@@ -46,7 +46,7 @@ def get_gdp_data():
     #
     # So let's pivot all those year-columns into two: Year and GDP
     gdp_df = raw_gdp_df.melt(
-        ['Country Code'],
+        ['Country Code', 'Country Name'],
         [str(x) for x in range(MIN_YEAR, MAX_YEAR + 1)],
         'Year',
         'GDP',
@@ -84,15 +84,21 @@ from_year, to_year = st.slider(
     max_value=max_value,
     value=[min_value, max_value])
 
-countries = gdp_df['Country Code'].unique()
-
-if not len(countries):
-    st.warning("Select at least one country")
+# Create a mapping from country codes to names for better UI display
+country_names_map = gdp_df[['Country Code', 'Country Name']].drop_duplicates().set_index('Country Code')['Country Name'].to_dict()
+countries = sorted(gdp_df['Country Code'].unique(), key=lambda code: country_names_map.get(code, code))
 
 selected_countries = st.multiselect(
     'Which countries would you like to view?',
     countries,
-    ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'])
+    ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'],
+    format_func=lambda code: country_names_map.get(code, code),
+    placeholder="Select countries to compare"
+)
+
+if not selected_countries:
+    st.warning("Select at least one country to get started!")
+    st.stop()
 
 ''
 ''
@@ -113,7 +119,7 @@ st.line_chart(
     filtered_gdp_df,
     x='Year',
     y='GDP',
-    color='Country Code',
+    color='Country Name',
 )
 
 ''
@@ -129,12 +135,13 @@ st.header(f'GDP in {to_year}', divider='gray')
 
 cols = st.columns(4)
 
-for i, country in enumerate(selected_countries):
+for i, country_code in enumerate(selected_countries):
     col = cols[i % len(cols)]
+    country_name = country_names_map.get(country_code, country_code)
 
     with col:
-        first_gdp = first_year[first_year['Country Code'] == country]['GDP'].iat[0] / 1000000000
-        last_gdp = last_year[last_year['Country Code'] == country]['GDP'].iat[0] / 1000000000
+        first_gdp = first_year[first_year['Country Code'] == country_code]['GDP'].iat[0] / 1000000000
+        last_gdp = last_year[last_year['Country Code'] == country_code]['GDP'].iat[0] / 1000000000
 
         if math.isnan(first_gdp):
             growth = 'n/a'
@@ -144,8 +151,9 @@ for i, country in enumerate(selected_countries):
             delta_color = 'normal'
 
         st.metric(
-            label=f'{country} GDP',
+            label=f'{country_name} GDP',
             value=f'{last_gdp:,.0f}B',
             delta=growth,
-            delta_color=delta_color
+            delta_color=delta_color,
+            help=f"Growth from {from_year} to {to_year}"
         )
