@@ -1,0 +1,3 @@
+## 2025-01-30 - [Readable Identifiers & Guided Selection]
+**Learning:** Using raw database keys or ISO codes in the UI (like "DEU" for Germany) creates cognitive friction. Providing human-readable names with sorted alphabetical order significantly improves discoverability and accessibility. Additionally, Streamlit apps benefit from early `st.stop()` guards when required inputs are missing to prevent empty/broken states.
+**Action:** Always look for internal identifiers that can be mapped to human-readable labels in the UI. Implement alphabetical sorting for selection lists and use `placeholder` and `format_func` in `st.multiselect` to guide users.
