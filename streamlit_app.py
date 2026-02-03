@@ -46,7 +46,7 @@ def get_gdp_data():
     #
     # So let's pivot all those year-columns into two: Year and GDP
     gdp_df = raw_gdp_df.melt(
-        ['Country Code'],
+        ['Country Name', 'Country Code'],
         [str(x) for x in range(MIN_YEAR, MAX_YEAR + 1)],
         'Year',
         'GDP',
@@ -58,6 +58,9 @@ def get_gdp_data():
     return gdp_df
 
 gdp_df = get_gdp_data()
+
+# Create a lookup dictionary to map country codes to names
+country_lookup = gdp_df[['Country Code', 'Country Name']].drop_duplicates().set_index('Country Code')['Country Name'].to_dict()
 
 # -----------------------------------------------------------------------------
 # Draw the actual page
@@ -86,13 +89,16 @@ from_year, to_year = st.slider(
 
 countries = gdp_df['Country Code'].unique()
 
-if not len(countries):
-    st.warning("Select at least one country")
-
 selected_countries = st.multiselect(
     'Which countries would you like to view?',
-    countries,
-    ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'])
+    sorted(countries, key=lambda x: country_lookup.get(x, x)),
+    ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'],
+    format_func=lambda x: country_lookup.get(x, x),
+    placeholder="Select countries...")
+
+if not selected_countries:
+    st.warning("Select at least one country to view data.")
+    st.stop()
 
 ''
 ''
@@ -113,7 +119,7 @@ st.line_chart(
     filtered_gdp_df,
     x='Year',
     y='GDP',
-    color='Country Code',
+    color='Country Name',
 )
 
 ''
@@ -136,7 +142,7 @@ for i, country in enumerate(selected_countries):
         first_gdp = first_year[first_year['Country Code'] == country]['GDP'].iat[0] / 1000000000
         last_gdp = last_year[last_year['Country Code'] == country]['GDP'].iat[0] / 1000000000
 
-        if math.isnan(first_gdp):
+        if math.isnan(first_gdp) or first_gdp == 0:
             growth = 'n/a'
             delta_color = 'off'
         else:
@@ -144,7 +150,7 @@ for i, country in enumerate(selected_countries):
             delta_color = 'normal'
 
         st.metric(
-            label=f'{country} GDP',
+            label=f'{country_lookup.get(country, country)} GDP',
             value=f'{last_gdp:,.0f}B',
             delta=growth,
             delta_color=delta_color
