@@ -46,7 +46,7 @@ def get_gdp_data():
     #
     # So let's pivot all those year-columns into two: Year and GDP
     gdp_df = raw_gdp_df.melt(
-        ['Country Code'],
+        ['Country Code', 'Country Name'],
         [str(x) for x in range(MIN_YEAR, MAX_YEAR + 1)],
         'Year',
         'GDP',
@@ -84,7 +84,8 @@ from_year, to_year = st.slider(
     max_value=max_value,
     value=[min_value, max_value])
 
-countries = gdp_df['Country Code'].unique()
+country_lookup = gdp_df.set_index('Country Code')['Country Name'].to_dict()
+countries = sorted(gdp_df['Country Code'].unique(), key=lambda x: country_lookup[x])
 
 if not len(countries):
     st.warning("Select at least one country")
@@ -92,7 +93,9 @@ if not len(countries):
 selected_countries = st.multiselect(
     'Which countries would you like to view?',
     countries,
-    ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'])
+    ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'],
+    format_func=lambda x: country_lookup[x],
+    placeholder="Select countries to compare")
 
 ''
 ''
@@ -113,7 +116,7 @@ st.line_chart(
     filtered_gdp_df,
     x='Year',
     y='GDP',
-    color='Country Code',
+    color='Country Name',
 )
 
 ''
@@ -144,7 +147,7 @@ for i, country in enumerate(selected_countries):
             delta_color = 'normal'
 
         st.metric(
-            label=f'{country} GDP',
+            label=f'{country_lookup[country]} GDP',
             value=f'{last_gdp:,.0f}B',
             delta=growth,
             delta_color=delta_color
